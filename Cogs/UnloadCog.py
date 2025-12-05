@@ -14,18 +14,18 @@ class UnloadCog(commands.Cog, name = "Cog Manager" ):
 			return
 			
 			
-	@errors.command(name = 'list', description = 'Lists cogs' )
+	@errors.command(name = 'list', description = 'Lists Cogs' )
 	async def list(self, ctx):
-		ListOfCogs = self.bot.cogs
+		ListOfCogs = self.bot.Cogs
 		cog_list = []
 		for NameOfCog,ClassOfCog in ListOfCogs.items():
 			cog_list.append(NameOfCog)
 		await ctx.send(str(cog_list).strip('][').replace("'", ''))
 
-	@errors.command(name = 'enable', description = 'Enables cogs' )
+	@errors.command(name = 'enable', description = 'Enables Cogs' )
 	async def enable(self, ctx, cog_name):
 		try:
-			self.bot.load_extension(f'cogs.{cog_name}')
+			self.bot.load_extension(f'Cogs.{cog_name}')
 		except commands.ExtensionAlreadyLoaded:
 			await ctx.send(f'{cog_name} is already loaded')
 		except commands.ExtensionNotFound:
@@ -34,17 +34,36 @@ class UnloadCog(commands.Cog, name = "Cog Manager" ):
 			await ctx.send(f'{cog_name} has been loaded')
 
 
-	@errors.command(name = 'disable', description = 'Disables cogs' )
+	@errors.command(name = 'disable', description = 'Disables Cogs' )
 	async def disable(self, ctx, cog_name):
 		try:
-			self.bot.unload_extension(f'cogs.{cog_name}')
+			self.bot.unload_extension(f'Cogs.{cog_name}')
 		except commands.ExtensionNotLoaded:
 			await ctx.send(f'{cog_name} is already unloaded')
 		except commands.ExtensionNotFound:
 			await ctx.send('Cog not found')
 		else:
 			await ctx.send(f'{cog_name} has been unloaded')
+
+	@errors.command(name = 'reload', description = 'Reloads Cogs' )
+	async def reload(self, ctx, cog_name):
+		try:
+			self.bot.unload_extension(f'Cogs.{cog_name}')
+		except commands.ExtensionNotLoaded:
+			return
+		except commands.ExtensionNotFound:
+			await ctx.send('Cog not found')
+		else:
+			await ctx.send(f'{cog_name} has been unloaded')
+		try:
+			self.bot.load_extension(f'Cogs.{cog_name}')
+		except commands.ExtensionAlreadyLoaded:
+			return
+		except commands.ExtensionNotFound:
+			await ctx.send('Cog not found')
+		else:
+			await ctx.send(f'{cog_name} has been loaded')
 		
 		
-def setup(bot):
-	bot.add_cog(UnloadCog(bot))
+async def setup(bot):
+	await bot.add_cog(UnloadCog(bot))

@@ -43,6 +43,6 @@ class ErrorCog(commands.Cog, name = "ErrorCog"):
 		return
 	
 	
-def setup(bot):
-	bot.add_cog(ErrorCog(bot))
+async def setup(bot):
+	await bot.add_cog(ErrorCog(bot))
 	
