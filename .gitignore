@@ -7,3 +7,5 @@ Cogs/__pycache__/SkeletonCog.cpython-313.pyc
 Cogs/__pycache__/SupplyManager.cpython-313.pyc
 Cogs/__pycache__/TestCog.cpython-313.pyc
 Cogs/__pycache__/UnloadCog.cpython-313.pyc
+API_KEYS.txt
+.vscode/extensions.json

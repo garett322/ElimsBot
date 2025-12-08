@@ -4,7 +4,8 @@ from discord import app_commands
 import aiohttp
 import asyncio
 
-from bot import API_KEY, LOG_CHANNEL_ID, SUPPLIER_CHANNEL_ID, SUPPLY_REQUEST_CHANNEL_ID, BOT_COMMANDS_ID, is_channel
+from Helpers.Checks import is_channel
+from bot import BOT_COMMANDS_ID
 
 class COG_NAME_MUST_CHANGE(commands.Cog, name="COG_NAME_MUST_CHANGE"):
     def __init__(self, bot: commands.Bot):

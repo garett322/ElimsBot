@@ -2,8 +2,13 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 from typing import Optional
+import itertools
+import asyncio
 
-from bot import API_KEY, LOG_CHANNEL_ID, SUPPLIER_CHANNEL_ID, SUPPLY_REQUEST_CHANNEL_ID, BOT_COMMANDS_ID, is_channel
+
+from Helpers.Checks import is_channel
+from Helpers.Exceptions import TornAPIError
+from bot import LOG_CHANNEL_ID, SUPPLIER_CHANNEL_ID, SUPPLY_REQUEST_CHANNEL_ID, api_key_cycle
 
 ITEMS = {
     "MED": ["Morphine", "FAK", "SFAK"],
@@ -31,6 +36,12 @@ class SupplyButtons(discord.ui.View):
             await log_channel.send(
                 f"{emoji} {self.user.display_name} requested **{qty_text}{self.item} ({self.category})** {action} by {interaction.user.display_name}"
             )
+            try:
+                await self.user.send(
+                    f"Your request for **{qty_text}{self.item} ({self.category})** has been {action}."
+                )
+            except discord.Forbidden:
+                pass
         await interaction.message.delete()
 
     @discord.ui.button(label="Accept", style=discord.ButtonStyle.green)
@@ -49,8 +60,32 @@ class SupplyButtons(discord.ui.View):
 class SupplyManager(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self.session = bot.session
 
 
+
+    #API FETCHING
+    async def fetch_torn_api(self, type: str, category: str, selections: str, user_id: Optional[int] = None):
+
+        API_KEY = next(api_key_cycle)
+        if user_id is None:
+            url = f"https://api.torn.com/v2/{type}/{category}?{selections}key={API_KEY}"
+        elif selections is None:
+            url = f"https://api.torn.com/v2/{type}/{user_id}/{category}?key={API_KEY}"
+        elif selections is None and user_id is None:
+            url = f"https://api.torn.com/v2/{type}/{category}?key={API_KEY}"
+        else:
+            url = f"https://api.torn.com/v2/{type}/{user_id}/{category}?{selections}key={API_KEY}"
+        try:
+            async with self.session.get(url, timeout=10) as resp:
+                if resp.status != 200:
+                    raise TornAPIError(f"API request failed with status {resp.status}")
+                return await resp.json()
+
+        except asyncio.TimeoutError:
+            raise TornAPIError("Torn API request timed out.")
+        except Exception as e:
+            raise TornAPIError(f"API request failed for unknown reasons: {e}")
 
 
 
@@ -60,6 +95,11 @@ class SupplyManager(commands.Cog):
 
     #EMBED GENERATION
     async def send_to_supply_channel(self, user: discord.User, category: str, item: str, quantity: int):
+
+        api_call = await self.fetch_torn_api("user", "personalstats", "stat=networth&", user.id)
+        user_nw = api_call["personalstats"][0]["value"]
+
+
         """Send an embed to the supply channel with all relevant info."""
         channel = self.bot.get_channel(SUPPLIER_CHANNEL_ID)
         if not channel:
@@ -72,6 +112,7 @@ class SupplyManager(commands.Cog):
         )
 
         embed.add_field(name="Submitted by", value=user.display_name, inline=False)
+        embed.add_field(name="Net Worth", value=f'${user_nw:,}', inline=False)
         embed.add_field(name="Category", value=category, inline=True)
         embed.add_field(name="Item", value=item, inline=True)
         embed.add_field(name="Quantity", value=quantity, inline=True)
@@ -82,6 +123,13 @@ class SupplyManager(commands.Cog):
 
 
 
+
+
+
+
+
+
+    
 
 
 
@@ -104,8 +152,6 @@ class SupplyManager(commands.Cog):
         if quantity <= 0:
             await interaction.response.send_message('`quantity` must be a positive integer.', ephemeral=True)
             return
-
-        
         await interaction.response.send_message(f"Requested: **MED - {item}**{qty_text}", ephemeral=True)
         await self.send_to_supply_channel(interaction.user, "MED", item, quantity)
 

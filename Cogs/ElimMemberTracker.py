@@ -3,23 +3,20 @@ from discord.ext import commands
 from discord import app_commands
 import aiohttp
 import asyncio
+import itertools
 
 
-from bot import API_KEY, LOG_CHANNEL_ID, SUPPLIER_CHANNEL_ID, SUPPLY_REQUEST_CHANNEL_ID, BOT_COMMANDS_ID, is_channel
+
+
+
+from Helpers.Checks import is_channel
+from bot import BOT_COMMANDS_ID, api_key_cycle
 
 
 class ElimMemberList(commands.Cog, name="ElimMemberList"):
 	def __init__(self, bot):
 		self.bot = bot
-		# Create a shared aiohttp session for the cog
-		self.session = aiohttp.ClientSession()
-
-	def cog_unload(self):
-		# Close the session when the cog is unloaded
-		try:
-			asyncio.create_task(self.session.close())
-		except Exception:
-			pass
+		self.session = bot.session
 
 	@app_commands.command(name='list', description='List elimination teams and participants')
 	@is_channel(BOT_COMMANDS_ID)
@@ -30,7 +27,7 @@ class ElimMemberList(commands.Cog, name="ElimMemberList"):
 		formatted output would exceed Discord's message limits.
 		"""
 		await interaction.response.defer(thinking=True)
-
+		API_KEY = next(api_key_cycle)
 		url = f"https://api.torn.com/torn/score?key={API_KEY}&comment=TornAPI&selections=competition"
 
 		try:

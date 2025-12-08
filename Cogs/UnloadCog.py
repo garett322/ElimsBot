@@ -5,7 +5,9 @@ import aiohttp
 import asyncio
 from pathlib import Path
 
-from bot import API_KEY, LOG_CHANNEL_ID, SUPPLIER_CHANNEL_ID, SUPPLY_REQUEST_CHANNEL_ID, BOT_COMMANDS_ID, is_channel
+from Helpers.Checks import is_channel, owner_only
+from bot import BOT_COMMANDS_ID
+
 
 
 async def cog_name_autocomplete(interaction: discord.Interaction, current: str):
@@ -34,6 +36,7 @@ class UnloadCog(commands.Cog, name="Cog Manager"):
 
 
 	@CogManager.command(name='list', description='Lists loaded cogs')
+	@owner_only()
 	@is_channel(BOT_COMMANDS_ID)
 	async def list(self, interaction: discord.Interaction):
 		# Show loaded extensions
@@ -44,12 +47,10 @@ class UnloadCog(commands.Cog, name="Cog Manager"):
 		await interaction.response.send_message(', '.join(loaded))
 
 	@app_commands.autocomplete(cog_name=cog_name_autocomplete)
-	@CogManager.command(name='enable', description='Enables/loads a cog by module name (Cogs.<Name>)')
+	@CogManager.command(name='load', description='Enables/loads a cog by module name (Cogs.<Name>)')
+	@owner_only()
 	@is_channel(BOT_COMMANDS_ID)
-	async def enable(self, interaction: discord.Interaction, cog_name: str):
-		if not await self.bot.is_owner(interaction.user):
-			await interaction.response.send_message('Only the owner can enable cogs.', ephemeral=True)
-			return
+	async def load(self, interaction: discord.Interaction, cog_name: str):
 		try:
 			await self.bot.load_extension(f'Cogs.{cog_name}')
 		except commands.ExtensionAlreadyLoaded:
@@ -60,12 +61,10 @@ class UnloadCog(commands.Cog, name="Cog Manager"):
 			await interaction.response.send_message(f'{cog_name} has been loaded')
 
 	@app_commands.autocomplete(cog_name=cog_name_autocomplete)
-	@CogManager.command(name='disable', description='Disables/unloads a cog by module name (Cogs.<Name>)')
+	@CogManager.command(name='unload', description='Disables/unloads a cog by module name (Cogs.<Name>)')
+	@owner_only()
 	@is_channel(BOT_COMMANDS_ID)
-	async def disable(self, interaction: discord.Interaction, cog_name: str):
-		if not await self.bot.is_owner(interaction.user):
-			await interaction.response.send_message('Only the owner can disable cogs.', ephemeral=True)
-			return
+	async def unload(self, interaction: discord.Interaction, cog_name: str):
 		try:
 			await self.bot.unload_extension(f'Cogs.{cog_name}')
 		except commands.ExtensionNotLoaded:
@@ -77,11 +76,9 @@ class UnloadCog(commands.Cog, name="Cog Manager"):
 
 	@app_commands.autocomplete(cog_name=cog_name_autocomplete)
 	@CogManager.command(name='reload', description='Reloads a cog by module name (Cogs.<Name>)')
+	@owner_only()
 	@is_channel(BOT_COMMANDS_ID)
 	async def reload(self, interaction: discord.Interaction, cog_name: str):
-		if not await self.bot.is_owner(interaction.user):
-			await interaction.response.send_message('Only the owner can reload cogs.', ephemeral=True)
-			return
 		try:
 			await self.bot.unload_extension(f'Cogs.{cog_name}')
 		except commands.ExtensionNotLoaded:
@@ -100,11 +97,10 @@ class UnloadCog(commands.Cog, name="Cog Manager"):
 
 
 	@app_commands.command(name="sync", description="Globally sync slash commands.")
+	@owner_only()
 	@is_channel(BOT_COMMANDS_ID)
 	async def sync(self, interaction: discord.Interaction):
-		if not await self.bot.is_owner(interaction.user):
-			await interaction.response.send_message('Only the owner can reload cogs.', ephemeral=True)
-			return
+     
 		await interaction.response.defer(thinking=True)
 
 		synced = await self.bot.tree.sync()

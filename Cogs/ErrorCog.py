@@ -2,7 +2,18 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 
-from bot import API_KEY, LOG_CHANNEL_ID, SUPPLIER_CHANNEL_ID, SUPPLY_REQUEST_CHANNEL_ID, BOT_COMMANDS_ID
+from Helpers.Exceptions import TornAPIError
+
+
+
+
+
+
+
+
+
+
+
 
 class ErrorCog(commands.Cog, name="ErrorCog"):
     def __init__(self, bot: commands.Bot):
@@ -35,6 +46,10 @@ class ErrorCog(commands.Cog, name="ErrorCog"):
         # Ignore not found-like errors
         if isinstance(error, app_commands.CommandNotFound):
             return
+        
+        if isinstance(error, TornAPIError):
+            print(f"Torn API error: {error}")
+            return
 
         # Log unexpected errors
         print(f"Unhandled command error: {error}")
@@ -43,7 +58,7 @@ class ErrorCog(commands.Cog, name="ErrorCog"):
         try:
             owner = await self.bot.fetch_user(316384336859627530)
             await owner.send(
-                f"Error occurred. Interaction command: {interaction.command}; "
+                f"Error occurred. Interaction command: {interaction.command.name}; "
                 f"Server: {interaction.guild}; User: {interaction.user}. Check logs."
             )
         except Exception:
@@ -51,14 +66,12 @@ class ErrorCog(commands.Cog, name="ErrorCog"):
 
         # Notify the user
         try:
-            await interaction.response.send_message(
-                "An unknown error occurred. The owner will be notified.", ephemeral=True
+            await interaction.response.send_message(f"An unknown error occurred. The owner will be notified. - {error}", ephemeral=True
             )
         except Exception:
             # If response already sent or fails, try followup
             try:
-                await interaction.followup.send(
-                    "An unknown error occurred. The owner will be notified.", ephemeral=True
+                await interaction.followup.send(f"An unknown error occurred. The owner will be notified. - {error}", ephemeral=True
                 )
             except Exception:
                 pass
